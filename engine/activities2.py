@@ -60,9 +60,9 @@ HIT 'N' RUN VC (vc; separate from the checklist line)
               reloading. The game must already have created the VC pool.
   limits      Seven ContentIds and seven int keys could be attributed to VC from one player's save. Since 1.49.0 the
               three older ContentIds (VC_SEEN) are written too: the pool they are in is named streetracingvicecity, and
-              in all three playthroughs they follow the VC races (THE GAME'S RACE RECORDS). One int (0x19875667) is
-              still left alone: in the owner's save it holds 'second', which the VC race ba1e9b50 and the Mud Club race
-              ff7f818a both reached in the same session, so it can't be told which race it is.
+              in all three playthroughs they follow the VC races (THE GAME'S RACE RECORDS). The
+              last two ints, 0x4e240f35 and 0x19875667, came later (21 Dec 2026): an Xbox save
+              made after running all nine VC races, and nothing else, holds both (the races issue).
 
 THE GAME'S RACE RECORDS (ContentPools ba7a26ca, 1.49.0)
   layout      CodeSaveBlock / ContentPools / contentPoolStates (86ed7191): one object per pool, {$key: the pool,
@@ -88,7 +88,7 @@ THE GAME'S RACE RECORDS (ContentPools ba7a26ca, 1.49.0)
               VC_CONTENT (7) come from a player's save (pull request, Dec 2026) and were PS5-tested with the VC pick
               (Front & Rear Underglow unlocked and kept).
   ints        ScriptContentPersistent (c5c89169) 0924889d {key, value}: some best finishes as the unlock hash
-              (VC_BEST, and 0x19875667 = second in A1, left alone).
+              (VC_BEST; 0x19875667 = second in A1).
   drones      the droneracing pool stays empty in VIC although it has one route flown for real, but a player's save with
               all 42 routes flown holds finished and passed_bronze for 42 ContentIds there (DRONE TIME TRIALS below).
   1.51.0      a player's game-written save (saves/SARC0001, 5 Dec 2026: 23 races won, every drone route flown) gave
@@ -493,16 +493,35 @@ POOL_NAME = {VC_POOL_ID: 'streetracingvicecity', OFFROAD_POOL_ID: 'offroadracing
 VC_CONTENT = (6334385001094751131, 521774534752102351, 3380810845478347079, 373054022393986083, 3450806930772571095,
               2413104552787650522, 5902656830207047447)
 VC_SEEN = (566092368577751366, 5011198388505251623, 6317117338289436623)   # in the VC pool of all three playthroughs
-VC_BEST = (0x7a5097fc, 0x46c130e2, 0xa798728b, 0x6ad2f905, 0x6fcc02f7, 0xb4c441aa, 0x13977f4f)
+VC_BEST = (0x7a5097fc, 0x46c130e2, 0xa798728b, 0x6ad2f905, 0x6fcc02f7, 0xb4c441aa, 0x13977f4f,
+           0x4e240f35, 0x19875667)              # the last two, from an Xbox save, 21 Dec 2026
+# which race each best-finish int is (the races issue: all nine run in this order between
+# two Xbox saves, the places confirmed by the player). The game holds the place only, no time for these races. Which
+# raceswon row and which ContentId belong to a single race isn't known for all nine, so they are only written together
+VC_NAMES = ((0xb4c441aa, 'Rialto Run'), (0x13977f4f, 'Beach Blast'), (0x6ad2f905, 'Port Cruise'), (0x6fcc02f7, 'The Tunnel'),
+            (0x4e240f35, 'Shoreline'), (0x19875667, 'Freeway Run'), (0xa798728b, 'Airport Run'),
+            (0x7a5097fc, 'Little Cuba Run'), (0x46c130e2, 'Mural Tour'))
 # 1.51.0, from a player's game-written save with 23 races won and all 42 drone routes flown (saves/SARC0001, 5 Dec 2026;
 # THE GAME'S RACE RECORDS): two more Mud Club ContentIds (its group won 2), the Animal Crackers pool (baa70621, all 8 won:
 # lcgroup won 8), the Gellhorn Raceway pool (bfaffcf7, own unlock dc98b349, 4 won: its group won 4) and every drone route
-MUD_CONTENT = (2039622518256011525, 15059952780815541214, 17599838790851741887)
+MUD_CONTENT = (2039622518256011525, 15059952780815541214, 17599838790851741887,
+               # an Xbox save with all eight races run, 21 Dec 2026
+               4811724570658957761, 10185257648005578806, 16784166808144382910, 14320664996387376458, 2239388264970363519)
 LC_POOL_ID, GELLHORN_POOL_ID = 0xbaa70621, 0xbfaffcf7
-POOL_NAME.update({LC_POOL_ID: '0xbaa70621', GELLHORN_POOL_ID: '0xbfaffcf7'})       # names not cracked
+POOL_NAME.update({LC_POOL_ID: '0xbaa70621', GELLHORN_POOL_ID: '0xbfaffcf7', 0x1f34d7c2: '0x1f34d7c2', 0xb787ddc5: '0xb787ddc5'})       # names not cracked
 LC_CONTENT = (1094681648421568734, 4803756959253002185, 6334154882373750684, 8723286411736757189, 12844785222174220682,
               14923257305148517583, 16619870802636057607, 17826950485965497026)
-GELLHORN_CONTENT = (7660754032274180637, 9957873496586276405, 17261886506930777255, 18147016645745410066)
+GELLHORN_CONTENT = (7660754032274180637, 9957873496586276405, 17261886506930777255, 18147016645745410066,
+                    17840055136248928344)         # the last: Rallycross Loop
+# Gellhorn's second pool, the races its first group's wins unlock: Long Loop CCW, then Short and
+# Full Loop CCW in some order
+GELLHORN_CCW_POOL_ID = 0x1f34d7c2
+GELLHORN_CCW_CONTENT = (13025858227868371125, 1055918245373025402, 12782810242465819753)
+AMBROSIA_POOL_ID = 0x5817eb3f                 # the demolition derby, Oval and Figure 8 in some order
+AMBROSIA_CONTENT = (13390334994304345520, 4507775264382761673)
+# Gellhorn's third pool, the supercar races: Basic Loop CCW, Intermediate Loop and Full Loop in some order
+GELLHORN_SUPER_POOL_ID = 0xb787ddc5
+GELLHORN_SUPER_CONTENT = (9575171683640795916, 10369173055453853368, 7835001531331106742)
 DRONE_CONTENT = (1163508459210147995, 1716754331425774035, 2422034266142862033, 2502203678297271664, 2987341891635613877,
                  3245623245424073210, 3277325402823977906, 3595074788698139672, 4009222630886985300, 4580398722567370551,
                  4737840142326228820, 5617325072772617240, 6122829808795586478, 6658194552187445583, 7316080123798719659,
@@ -515,10 +534,16 @@ DRONE_CONTENT = (1163508459210147995, 1716754331425774035, 2422034266142862033, 
 PASSED_BRONZE = 0x9d6d8fb4                      # joaat passed_bronze: a drone route flown under its par time
 DRONE_PLACES = (FINISHED, PASSED_BRONZE)        # what each of the 42 routes holds in that save
 # the race pools whose ContentIds are known: (pool, name, label, ContentIds); the line's 'full' write wins all of them
+HAMLET_POOL_ID = 0x1db1d389
+HAMLET_CONTENT = (15138881205248943165, 17791781650385063227)   # Boone Speedway, Oval and Figure 8
 RACE_CONTENT = ((VC_POOL_ID, POOL_NAME[VC_POOL_ID], "Hit 'n' Run VC", VC_CONTENT + VC_SEEN),
                 (OFFROAD_POOL_ID, POOL_NAME[OFFROAD_POOL_ID], 'Thrillbilly Mud Club', MUD_CONTENT),
                 (LC_POOL_ID, POOL_NAME[LC_POOL_ID], 'Animal Crackers', LC_CONTENT),
-                (GELLHORN_POOL_ID, POOL_NAME[GELLHORN_POOL_ID], 'Gellhorn Raceway', GELLHORN_CONTENT))
+                (GELLHORN_POOL_ID, POOL_NAME[GELLHORN_POOL_ID], 'Gellhorn Raceway', GELLHORN_CONTENT),
+                (HAMLET_POOL_ID, POOL_NAME[HAMLET_POOL_ID], 'Boone Speedway', HAMLET_CONTENT),
+                (GELLHORN_CCW_POOL_ID, POOL_NAME[GELLHORN_CCW_POOL_ID], 'Gellhorn Raceway (superbikes)', GELLHORN_CCW_CONTENT),
+                (GELLHORN_SUPER_POOL_ID, POOL_NAME[GELLHORN_SUPER_POOL_ID], 'Gellhorn Raceway (supercars)', GELLHORN_SUPER_CONTENT),
+                (AMBROSIA_POOL_ID, POOL_NAME[AMBROSIA_POOL_ID], 'Ambrosia Raceway', AMBROSIA_CONTENT))
 RACE_POOL = {x[0]: x for x in RACE_CONTENT}
 # the drone routes' pool (the drones line's 'full' write): finished and passed_bronze for each route
 DRONE_RECORDS = (DRONE_POOL_ID, POOL_NAME[DRONE_POOL_ID], 'Top Fun Drones', DRONE_CONTENT)
@@ -553,7 +578,7 @@ def _places(pool):
     RANGE_PLACES for a shooting-range course at gold."""
     return POOL_PLACES.get(pool, PLACES)
 
-RACE_CHALLENGES = ((0x5f1c728d, None), (0x751cc590, None), (0x83bc934e, None), (0x9caae678, None), ('gellhornracewayambienttimetrial', 'Gellhorn Raceway time trial'),
+RACE_CHALLENGES = ((0x5f1c728d, None), (0x751cc590, 'Boone Speedway time trial'), (0x83bc934e, None), (0x9caae678, None), ('gellhornracewayambienttimetrial', 'Gellhorn Raceway time trial'),
                    ('gellhornracewaydragstrip', 'Gellhorn Raceway drag strip'), ('mountkalagadownhillmtb', 'Mount Kalaga downhill MTB'),
                    ('hamletbackyardbmx', 'Hamlet backyard BMX'), (0x5d16f293, None),
                    ('mudclubairtime', 'Mud Club air time'), ('mudclubhillclimb', 'Mud Club hill climb'),
@@ -566,18 +591,21 @@ RACE_CHALLENGES = ((0x5f1c728d, None), (0x751cc590, None), (0x83bc934e, None), (
 # the game-written saves here reads so: saves/SARC0001 has six golds at 3 and f1ce4060 at silver, 3 in the stats and 2
 # here; saves/SARC0000 (2) and the mega save have the Gellhorn drag strip at silver, 3 and 2. Raise to gold wrote only
 # highestmedal, so the map kept the old medal. {challenge (a hash or its name): the medal int's key}; the key is
-# the one after the best time's key, which matched stats besttime / bestscore in those saves. The others' keys are
-# unknown (no save has played them). The int is only raised where the game has made it, never added.
+# the one after the best time's key, which matched stats besttime / bestscore in those saves. The others' keys
+# came from an Xbox save, 21 Dec 2026 (the races issue). The int is only raised where the game has made it, never added.
 # On a PS5 (sauronshotdogs, 1.51.0's Apply again, issue #117, 6 Dec 2026) the map still showed the Motocross Stunt Run,
 # the BMX Stunt Run and the Cycling Trial as not done or at bronze or silver: probably among the challenges whose medal
-# int key isn't known, so nothing is raised for them. Not working for those yet.
+# int key wasn't known, so nothing was raised for them. Their keys are known now; not tried on a PS5 yet.
 # The Gellhorn Raceway time trial (f1ce4060 is joaat 'gellhornracewayambienttimetrial'): its best time int is 3740a1c1
 # and its medal int 7cb93563. dewrano (Discord, 6 Dec 2026) set both by hand on a PS5 save: on loading, the game said
 # "Map updated" and the race showed the new time and medal in both Stats and the map, so this is the mechanism the map
 # reads (tested on a PS5 for this challenge).
-RACE_MEDAL_INT = {0x5f1c728d: 0xe833ba3a, 0x9caae678: 0xe12a0d32, 'gellhornracewayambienttimetrial': 0x7cb93563,
+RACE_MEDAL_INT = {0x5f1c728d: 0xe833ba3a, 0x751cc590: 0x289f2ec7,   # Boone: Xbox save, 21 Dec 2026
+                  0x9caae678: 0xe12a0d32, 'gellhornracewayambienttimetrial': 0x7cb93563,
                   'gellhornracewaydragstrip': 0xc346c9d9, 'mudclubairtime': 0xc36ba446, 'mudclubhillclimb': 0xb0084465,
-                  'mudclubswamprun': 0x1374efb3, 'mudclubdragstrip': 0x6b2c8da5}
+                  'mudclubswamprun': 0x1374efb3, 'mudclubdragstrip': 0x6b2c8da5,
+                  # the same Xbox save after the last four trials: Ambrosia, Kalaga, Hamlet, Waning Sands
+                  0x83bc934e: 0xead62c4b, 'mountkalagadownhillmtb': 0x2f4e0ec7, 'hamletbackyardbmx': 0x882791b3, 0x5d16f293: 0x472b6791}
 MEDAL_INT_GOLD = 3
 
 RANGE_TIERS = ('beginner', 'intermediate', 'advanced', 'master')
@@ -1076,18 +1104,18 @@ def _race_content(t, pools, strict):
     return t, added, missing
 
 
-def _vc_best(t):
+def _vc_best(t, best=VC_BEST):
     """ScriptContentPersistent text with the VC races' best-finish ints raised to first, and the missing ones added."""
     arr = fl.walk(t, fl.key(0x24d043f2), fl.key(SCRIPT_PERSISTENT), fl.key(0x45a134ec), fl.key(0x0924889d))[0]
     found, lower = set(), []
     for x, _ in fl.elements(t, arr):
         key = int(json.loads(t[slice(*fl.member(t, x, fl.key(0x6098a50e)))])['$data'], 16)
-        if key in VC_BEST:
+        if key in best:
             found.add(key)
             vs, ve = fl.member(t, x, fl.key(0xf4e53011))
             if int(t[vs:ve]) & fl.M32 in (FINISHED, SECOND, THIRD):
                 lower.append((vs, ve))
-    new = [b'{"$0x6098a50e":{"$data":"0x%08x"},"$0xf4e53011":%d}' % (k, FIRST) for k in VC_BEST if k not in found]
+    new = [b'{"$0x6098a50e":{"$data":"0x%08x"},"$0xf4e53011":%d}' % (k, FIRST) for k in best if k not in found]
     if new:
         t = _append(t, arr, new)
     for vs, ve in reversed(lower):
@@ -1121,17 +1149,17 @@ def _expect_pools(t, added):
     return doc
 
 
-def _expect_best(t):
+def _expect_best(t, best=VC_BEST):
     doc = json.loads(t)
     rows = doc['$0x24d043f2'][fl.key(SCRIPT_PERSISTENT)]['$0x45a134ec']['$0x0924889d']
     seen = set()
     for r in rows:
         k = int(r['$0x6098a50e']['$data'], 16)
-        if k in VC_BEST:
+        if k in best:
             seen.add(k)
             if r['$0xf4e53011'] & fl.M32 in (FINISHED, SECOND, THIRD):
                 r['$0xf4e53011'] = FIRST
-    rows += [{'$0x6098a50e': {'$data': '0x%08x' % k}, '$0xf4e53011': FIRST} for k in VC_BEST if k not in seen]
+    rows += [{'$0x6098a50e': {'$data': '0x%08x' % k}, '$0xf4e53011': FIRST} for k in best if k not in seen]
     return doc
 
 
@@ -1206,6 +1234,18 @@ def _read_records(s, rows=RACE_CONTENT):
         return None
 
 
+def _read_vc_races(s):
+    """[{name, place}] of the nine VC races, place 'first' / 'second' / 'third' / 'finished', None when the save holds no
+    result for that race; None when the list can't be read."""
+    names = {FIRST: 'first', SECOND: 'second', THIRD: 'third', FINISHED: 'finished'}
+    try:
+        rows = json.loads(s.text(SCRIPT_PERSISTENT))['$0x24d043f2'][fl.key(SCRIPT_PERSISTENT)]['$0x45a134ec']['$0x0924889d']
+        held = {int(r['$0x6098a50e']['$data'], 16): names.get(r['$0xf4e53011'] & fl.M32) for r in rows}
+    except (money.SaveError, KeyError, TypeError, ValueError):
+        return None
+    return [{'name': n, 'place': held.get(k)} for k, n in VC_NAMES]
+
+
 def _read_vc(s, st):
     """The VC race count and whether the known records can be completed."""
     won = sum(1 for r in VC_RACES if st.value('raceswon', r))
@@ -1216,7 +1256,8 @@ def _read_vc(s, st):
         records = None
     group_ready = all((st.value(base, 'vcgroup') or 0) >= total for base in ('uniqueraceswon', 'uniqueracesplayed'))
     return {'label': "Hit 'n' Run VC", 'reward': 'Front & Rear Underglow', 'counter': won, 'of': total,
-            'available': records is not None, 'done_line': records == {} and won == total and group_ready}
+            'available': records is not None, 'done_line': records == {} and won == total and group_ready,
+            'races': _read_vc_races(s)}
 
 
 def _raise_to(ed, base, qual, owner, target, label):

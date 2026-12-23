@@ -786,7 +786,7 @@ the Money tab keeps in step (`protected`, their base indexes, found by name as t
 Everything the Completion tab shows, one key per part: `stunts`, `compendium`, `discovery`, `challenges`, `gyms`,
 `activities`, `checklist` (the game's 100% checklist: `lines` with `key`, `label`, `section`, `value`, `of`, `percent`,
 `weight`, `grade`, `module`, `done`, plus `overall`), `tasks`, `gangs`, `robberies`, `fencing`, `activities2`, `hoops`,
-`vehicles`, `collectibles`, `cheats`, `missedEvents`, `storyFixes`, `hideoutWatches`, `heistPrep`, `shopIntros`, `encounters` and, on a PS5
+`vehicles`, `collectibles`, `raceTrials`, `trackRaces`, `cheats`, `missedEvents`, `storyFixes`, `hideoutWatches`, `heistPrep`, `shopIntros`, `encounters` and, on a PS5
 save, `sidemissions`. A part a save can't show yet (an early save lacks some records) is `null`, and
 `errors` says why, so the other parts still work.
 
@@ -1930,6 +1930,20 @@ Kelly, Leonard and Lummox while the save has no record of theirs. The experiment
 and meteorite still at zero as the game writes a pickup, (save time, 5, 1, 0), with `numcollected.collectibles` +1 per
 piece, and with all 112 Ahol pieces found completes `streetartahol`. The pieces are not put in the pockets, and
 `fenced.*` is never written. The log has `discovery_move` / `discovery_add` for each completed map category.
+
+### Races won, track by track, and race trials one at a time (Completion tab, experimental)
+
+```jsonc
+"completion": {
+  "trackRaces": {"experimental": true, "tracks": ["mudclub"], "times": {"longloopccw": 282463}},
+  "raceTrials": {"experimental": true, "trials": {"gellhornracewayambienttimetrial": {"time": 192798, "medal": "gold"}}}
+}
+```
+
+`trackRaces` and `raceTrials` in GET /api/completion list the tracks (`id` and the races with the place held) and the trials
+(`id`, medal and best time or score). `trackRaces` marks a track's races as won, or sets one of the two best times that can be
+edited (milliseconds). `raceTrials` sets the medal (`bronze`, `silver` or `gold`) and the time (milliseconds) or `score` of a
+trial finished at least once. No prize money or trophies are given. Both are refused with `unverified` without `"experimental": true`.
 
 ### Heist prep (Completion tab, experimental)
 

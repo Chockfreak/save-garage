@@ -187,8 +187,28 @@ class Reading(unittest.TestCase):
         self.assertTrue(races['done_line'])
         self.assertNotIn('races', a['possible'])
         self.assertEqual(a['vc'], {'label': "Hit 'n' Run VC", 'reward': 'Front & Rear Underglow', 'counter': 9, 'of': 9,
-                                   'available': True, 'done_line': False})
+                                   'available': True, 'done_line': False,
+                                   'races': [{'name': n, 'place': None} for _, n in A.VC_NAMES]})
         self.assertTrue(A.read(A.apply(b, VC_ONLY)[0])['vc']['done_line'])
+
+
+class NamedRaces(unittest.TestCase):
+    """The nine races by name, with the place the save holds."""
+
+    def test_every_best_finish_has_one_name(self):
+        self.assertEqual({k for k, _ in A.VC_NAMES}, set(A.VC_BEST))
+        self.assertEqual((len(A.VC_BEST), len({n for _, n in A.VC_NAMES})), (9, 9))
+
+    def test_places_are_read_and_all_first_after_the_pick(self):
+        ints = [(0xb4c441aa, A.FIRST), (0x13977f4f, A.THIRD - 2 ** 32), (0x46c130e2, A.SECOND), (0x6ad2f905, 42)]
+        b = save(ints=ints)
+        got = {r['name']: r['place'] for r in A.read(b)['vc']['races']}
+        self.assertEqual({k: v for k, v in got.items() if v}, {'Rialto Run': 'first', 'Beach Blast': 'third', 'Mural Tour': 'second'})
+        after = A.read(A.apply(save(ints=ints[:3]), VC_ONLY)[0])['vc']['races']
+        self.assertEqual([r['place'] for r in after], ['first'] * 9)
+
+    def test_no_list_reads_none(self):
+        self.assertIsNone(A.read(save(leave_out=(A.SCRIPT_PERSISTENT,)))['vc']['races'])
 
 
 class Stats(unittest.TestCase):
