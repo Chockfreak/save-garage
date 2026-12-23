@@ -54,9 +54,9 @@ class Races(unittest.TestCase):
         self.assertIn('races', found)
         out, log = A.apply(b, found['races']['choice'])
         rec = next(x for x in log if x['what'] == 'race_records')
-        self.assertEqual(rec['added'], {'offroadracing': 8, '0xbaa70621': 32})
+        self.assertEqual(rec['added'], {'offroadracing': 28, '0xbaa70621': 32, 'hamletracing': 8})
         p = R.pool_pairs(out)
-        self.assertEqual(p['0x9ec1083f'][-8:], R.won(A.MUD_CONTENT[1:]))
+        self.assertEqual(p['0x9ec1083f'][-28:], R.won(A.MUD_CONTENT[1:]))
         self.assertEqual(p['0xbaa70621'], R.won(A.LC_CONTENT))
         self.assertEqual(synth.sections(out)[fl.STATS], synth.sections(b)[fl.STATS])     # the rows were there already
         self.assertNotIn('races', reapply.check(out))                                    # and then it is up to date
@@ -71,7 +71,7 @@ class Races(unittest.TestCase):
         b = synth.container(list(secs.items()))
         out, log = A.apply(b, FULL)
         self.assertEqual(R.pool_pairs(out)['0xbfaffcf7'], R.won(A.GELLHORN_CONTENT))
-        self.assertEqual(next(x for x in log if x['what'] == 'race_records')['skipped'], [])
+        self.assertEqual(next(x for x in log if x['what'] == 'race_records')['skipped'], ['0x1f34d7c2', '0xb787ddc5', 'ambrosiaracing'])
 
 
 class Drones(unittest.TestCase):

@@ -5368,7 +5368,7 @@
                            ...(eqCount(d.equip) ? {equip: JSON.parse(JSON.stringify(d.equip))} : {}),
                            ...(oeCount(d.outfitEditor) ? {outfitEditor: oeEdit(d.outfitEditor)} : {})});
   // the Completion parts the 100% checklist counts, one change each
-  const COMP_PARTS = ['compendium', 'discovery', 'challenges', 'gyms', 'activities', 'robberies', 'fencing', 'activities2', 'hoops', 'vehicles', 'collectibles', 'tasks', 'gangs', 'sidemissions'];
+  const COMP_PARTS = ['compendium', 'discovery', 'challenges', 'gyms', 'activities', 'robberies', 'fencing', 'activities2', 'hoops', 'vehicles', 'collectibles', 'tasks', 'gangs', 'sidemissions', 'raceTrials', 'trackRaces', 'styleScans'];
   const partCount = c => COMP_PARTS.filter(k => c && c[k]).length;
   // the cheats pick (challenges.apply_cheats): {cheats: 'all' | [ids], story_flag: true}, or the older {trackers}, as
   // [unlocks cheats, sets the story flag]. On a save whose cheats are read, what it has already isn't a change (a pick
@@ -27786,7 +27786,30 @@
     const med = !m ? '' : `<div class="group"><div class="section-head"><h3>Meditation spots</h3><p>The 100% checklist needs 15; the save has ${m.total} spots and ${m.done} are done. Completing them records a meditation at each spot, for Lucia, with the counters and the checklist row in step. Focus training rewards aren’t given.</p></div>
       <div class="fields"><div class="field"><div class="name">Every meditation spot<span class="help">${m.done} of ${m.total} done.</span></div>
         <div class="inputs">${d.activities ? pending('activities', 'Will be completed.') : `<button class="btn small" data-act="comp-add" data-feature="activities" data-value="all" ${m.done >= m.total ? 'disabled' : ''}>${m.done >= m.total ? 'All done' : 'Complete all'}</button>`}</div></div></div></div>`;
-    return comp + disc + chal + gymBox + med + robberyParts(s) + activityParts(s) + collectibleParts(s);
+    return comp + disc + chal + gymBox + med + robberyParts(s) + activityParts(s) + styleScans(s) + collectibleParts(s);
+  }
+
+  // style magazines, tattoo magazines and playlist posters set by set (engine/stylescans.py), picks in
+  // draftOf(file).completion.styleScans as {experimental, sets}
+  const SS_KINDS = [['style', 'Hair, beards and make-up', 'Marks every magazine of a set as scanned and unlocks its looks in the shops. You still buy them there.'],
+    ['tattoo', 'Tattoo magazines', 'All 17 magazines, one by one. Marks a magazine as scanned and unlocks its two tattoos in the parlours, one for Jason and one for Lucia. You still buy them there.'],
+    ['playlist', 'Playlists', 'The four posters for The Sniper of La Perle and the ones at The Vault. Counts as 1% of the 100% checklist.']];
+  function ssSet(file, sets) {
+    const d = draftOf(file).completion;
+    if (sets.length) d.styleScans = {experimental: true, sets}; else delete d.styleScans;
+    S.mainKey = ''; renderMain(); renderPending(); renderCounts();
+  }
+  function styleScans(s) {
+    const all = S.comp[s.file].styleScans?.sets || [], picked = new Set(draftOf(s.file).completion.styleScans?.sets || []);
+    if (!all.length) return '';
+    const field = ([kind, title, help]) => {
+      const sets = all.filter(x => x.kind === kind), open = sets.filter(x => x.available && !x.done && !picked.has(x.id));
+      const one = x => `<div class="field" id="scan-${esc(x.id)}"><div class="name"><span data-no-i18n>${esc(x.label)}</span>
+        <span class="help">${nf.format(x.scanned)} of ${nf.format(x.of)} scanned${x.items ? `, ${nf.format(x.unlocked)} of ${nf.format(x.items)} unlocked in the shops` : ''}.</span>${x.available ? '' : '<span class="help">This part of the save can’t be read yet.</span>'}</div>
+        <div class="inputs">${picked.has(x.id) && !x.done ? `<span class="note">Will be marked as scanned. Save edits to apply it.</span> <button class="btn small" data-act="ss-undo" data-value="${esc(x.id)}">Undo</button>`
+          : `<button class="btn small" data-act="ss-pick" data-value="${esc(x.id)}" ${x.available && !x.done ? '' : 'disabled'}>${x.done ? 'Done' : 'Mark as scanned'}</button>`}</div></div>`;
+      return `<div class="section-head" style="margin-top:1.25rem"><h4>${title}</h4>${open.length > 1 ? `<button class="btn small" data-act="ss-pick" data-value="${open.map(x => esc(x.id)).join(',')}">Mark all as scanned</button>` : ''}<p>${help}</p></div><div class="fields">${sets.map(one).join('')}</div>`; };
+    return `<div class="group" id="style-scans"><div class="section-head"><h3>Magazine and poster scans ${riskTag('experimental')}</h3><p>Written the way the game records your own scans on an Xbox. After this edit the shops sold the hair, beards and make-up on an Xbox. The tattoos and playlists haven’t been tried on a console, so keep a copy of your save. Use these instead of “Magazine styles” under Collectibles, which marks the tattoo magazines without unlocking their tattoos.</p></div>${SS_KINDS.map(field).join('')}</div>`;
   }
 
   // 1.60.0 (collectibles2 BOOKS AND COMICS; Discord, red.john666: 25 of 30): which of the line's entries can't be marked
@@ -28016,18 +28039,22 @@
       ? `${nf.format(l.counter)} of ${nf.format(l.of)} in the progress menu, ${nf.format(l.contact)} of ${nf.format(l.of)} on Bret’s contact page.`
       : `${nf.format(l.counter)} of ${nf.format(l.of)}.`;
     const vc = C.activities2.vc;
+    // the nine races by name with the place the save holds
+    const vcPlace = {first: 'Won', second: '2nd', third: '3rd', finished: 'Finished'}, vcPicked = !!vc && !vc.done_line && chosen.has('vc');
+    const vcRaces = vc?.races ? `<span class="help"><b>Your races:</b></span><ul class="help vc-races">${vc.races.map(r => `<li><span data-no-i18n>${esc(r.name)}</span>: ${vcPicked && r.place !== 'first' ? `${vcPlace[r.place] || 'Not raced'} → <b>Won</b>` : vcPlace[r.place] || 'Not raced'}</li>`).join('')}</ul>
+        <span class="help">The button marks every race you haven’t won. They can’t be marked one at a time: the save doesn’t show which win counter belongs to which race. The game keeps your place in these races but no time, so there is no time to edit.</span>` : '';
     const vcField = vc ? `<div class="field"><div class="name"><span data-no-i18n>${esc(vc.label)}</span>
         <span class="help">${nf.format(vc.counter)} of ${nf.format(vc.of)} races won.</span>
-        <span class="help" data-no-i18n>Reward: ${esc(vc.reward)}</span>${!vc.available ? '<span class="help">This part of the save can’t be read yet.</span>' : ''}</div>
+        <span class="help" data-no-i18n>Reward: ${esc(vc.reward)}</span>${!vc.available ? '<span class="help">This part of the save can’t be read yet.</span>' : ''}${vcRaces}</div>
         <div class="inputs">${!vc.done_line && chosen.has('vc') ? '<span class="note">Will be completed. Save edits to apply it.</span> <button class="btn small" data-act="act-line-undo" data-value="vc">Undo</button>'
-          : `<button class="btn small" data-act="act-line" data-value="vc" ${!vc.available || vc.done_line ? 'disabled' : ''}>${vc.done_line ? 'Done' : 'Apply'}</button>`}</div></div>` : '';
+          : `<button class="btn small" data-act="act-line" data-value="vc" ${!vc.available || vc.done_line ? 'disabled' : ''}>${vc.done_line ? 'Done' : 'Mark as won'}</button>`}</div></div>` : '';
     const acts = `<div class="group"><div class="section-head"><h3>Activities</h3>${open.length > 1 ? '<button class="btn small" data-act="act-line" data-value="all">Complete all</button>' : ''}<p>Races, ranges, video games, pool, mini golf, drone trials and Bret’s target decks. Prize money and trophies for them aren’t given.</p></div>
       <div class="fields">${lines.map(l => `<div class="field${l.key === 'shootingranges' ? ' srfield' : ''}"><div class="name">${esc(label(l.label))}<span class="help">${count(l)} ${help(l)}${oldSilver(l) ? ' Save Garage 1.36 wrote these medals as gold; the game reads them as silver.' : ''}</span>${l.key === 'shootingranges' ? rrNote(s) : ''}${l.key === 'shootingranges' ? rcNote(l) : ''}</div>
         <div class="inputs">${chosen.has(l.key) ? `<span class="note">${l.key === 'shootingranges' && d.activities2.medals ? (Object.keys(d.activities2.medals).length === 1 ? '1 course will change.' : `${nf.format(Object.keys(d.activities2.medals).length)} courses will change.`) : l.key === 'shootingranges' && d.activities2.courses ? (d.activities2.courses.length === 1 ? '1 course will get gold.' : `${nf.format(d.activities2.courses.length)} courses will get gold.`) : 'Will be completed.'} Save edits to apply it.</span> <button class="btn small" data-act="act-line-undo" data-value="${l.key}">Undo</button>`
           : canRaise(l) ? `<button class="btn small" data-act="act-line" data-value="${l.key}">Raise to gold</button>`
           : l.counter >= l.of && C.again?.[l.key] ? `<span class="done-mark">Done, can be updated</span> <button class="btn small" data-act="act-line" data-value="${l.key}">Apply again</button>`
           : `<button class="btn small" data-act="act-line" data-value="${l.key}" ${l.counter >= l.of ? 'disabled' : ''}>${l.counter >= l.of ? 'Done' : 'Complete'}</button>`}</div>
-        ${l.key === 'shootingranges' && (l.items || []).length ? rangeCourses(s, l) : ''}</div>${l.key === 'races' ? vcField : ''}`).join('')}</div></div>`;
+        ${l.key === 'shootingranges' && (l.items || []).length ? rangeCourses(s, l) : ''}</div>${l.key === 'races' ? vcField + trackRaces(s) : l.key === 'racechallenges' ? raceTrials(s) : ''}`).join('')}</div></div>`;
     const h = C.hoops, ht = h.countyTotals || {};
     const hoopBox = `<div class="group"><div class="section-head"><h3>Basketball hoops</h3><p>The 100% checklist needs 90 of the game’s 100 hoops. Found ${h.found}, scored ${h.scored}. Every hoop is marked found and scored, with each county’s count (${Object.entries(ht).map(([k, v]) => `${esc(k)} ${v}`).join(', ')}, from the game’s own hoop numbers on public maps). A county whose hoops are all scored also gets its map category completed, as the game records it, so its hoop markers should go from the map. The basketball page’s shots are raised to the hoops scored where they are lower, and with every hoop scored its Eris challenge is ticked. Kelly, Leonard and Lummox only once one of their hoops was shot in the game. Tested on a PS5: the basketball page showed 100 of 100 hoops, the shots and the Eris challenge ticked. The hoop markers on the map aren’t checked yet.</p></div>
       <div class="fields"><div class="field"><div class="name">Every hoop<span class="help">${h.scored} of ${h.total} scored.</span>${h.scored >= h.total && h.mapToComplete ? `<span class="help">Counties whose map is still to complete: ${h.mapToComplete}.</span>` : ''}</div>
@@ -28067,6 +28094,114 @@
   const SR_TIER = {beginner: 'Beginner', intermediate: 'Intermediate', advanced: 'Advanced', master: 'Master'};
   const SR_MEDAL = {none: 'None', passed: 'Passed', bronze: 'Bronze', silver: 'Silver', gold: 'Gold'};
   const SR_PICK = ['none', 'bronze', 'silver', 'gold'];
+  // race trials one at a time (engine/racetrials.py): medal and best time, picks in
+  // draftOf(file).completion.raceTrials as {experimental, trials: {id: {time: ms, medal}}}
+  const rtMs = v => `${Math.floor(v / 60000)}:${String(Math.floor(v / 1000) % 60).padStart(2, '0')}.${String(v % 1000).padStart(3, '0')}`;
+  const rtRead = x => { const m = /^\s*(?:(\d{1,2}):)?(\d{1,4})(?:[.,](\d{1,3}))?\s*$/.exec(x); return !m || (m[1] && Number(m[2]) > 59) ? null : (Number(m[1] || 0) * 60 + Number(m[2])) * 1000 + Number((m[3] || '0').padEnd(3, '0')); };
+  const RT_MEDAL = {bronze: 'Bronze', silver: 'Silver', gold: 'Gold'};
+  // a track's races marked as won (engine/trackraces.py), picks in draftOf(file).completion.trackRaces as {experimental, tracks}
+  function trSet(file, tracks, times) {
+    const d = draftOf(file).completion, p = {experimental: true};
+    if (tracks?.length) p.tracks = tracks;
+    if (times && Object.keys(times).length) p.times = times;
+    if (p.tracks || p.times) d.trackRaces = p; else delete d.trackRaces;
+    S.mainKey = ''; renderMain(); renderPending(); renderCounts();
+  }
+  function onTrackTime(el) {
+    const file = S.slot, id = el.dataset.trTime, C = S.comp[file].trackRaces, x = C.tracks.find(t => t.id === id), T = draftOf(file).completion.trackRaces, ms = rtRead(el.value), times = {...(T?.times || {})};
+    if (ms === null || ms < C.min || ms > C.max) { toast('Type the time as minutes:seconds, like 3:14.500.', 'bad'); el.value = rtMs(times[id] ?? x.time); return; }
+    if (ms === x.time) delete times[id]; else times[id] = ms;
+    trSet(file, T?.tracks, times);
+    $(`[data-tr-time="${CSS.escape(id)}"]`)?.focus({preventScroll: true});
+  }
+  // one card per place: [heading, id, the engine's sets shown there]. A set is written whole, and 'gellhornboone' is on two cards
+  const TR_CARDS = [['Gellhorn Raceway', 'gellhorn', ['gellhornboone', 'gellhornmore', 'longloopccw', 'gellhornsuper']], ['Boone Speedway', 'boone', ['gellhornboone']],
+    ['Thrillbilly Mud Club', 'mudclub', ['mudclub']], ['Animal Crackers', 'animalcrackers', ['animalcrackers']],
+    ['Ambrosia Raceway', 'ambrosia', ['ambrosia']]];
+  const TR_SETS = {gellhornboone: 'First four and both Boone races', gellhornmore: 'Rallycross, Short and Full Loop CCW', longloopccw: 'Long Loop CCW', gellhornsuper: 'Supercars'};
+  const TR_BIKES = 'Superbikes: unlocked once the first four races are done', TR_SUPER = 'Supercars: unlocked once the superbike races are done';
+  function trRace(card, set, r) {          // [subheading, name], or null for a race of another card
+    const m = /^([^:]+): (.+)$/.exec(r.name), place = {Gellhorn: 'gellhorn', Boone: 'boone'}[m?.[1]];
+    if (place) return place === card ? ['', m[2]] : null;
+    return m ? [m[1], m[2]] : [card !== 'gellhorn' ? '' : set === 'gellhornsuper' ? TR_SUPER : r.name === 'Rallycross Loop' ? 'Unlocked later' : TR_BIKES, r.name];
+  }
+  function trackRaces(s) {
+    const D = draftOf(s.file).completion.trackRaces, times = D?.times || {}, picked = new Set(D?.tracks || []), P = {first: 'Won', second: '2nd', third: '3rd', finished: 'Finished'};
+    const all = S.comp[s.file].trackRaces?.tracks || [];
+    return TR_CARDS.map(([title, id, ids]) => {
+      const sets = ids.map(i => all.find(t => t.id === i)).filter(Boolean), groups = new Map();
+      let won = 0, of = 0;
+      for (const t of sets) for (const r of t.races) {
+        const at = trRace(id, t.id, r);
+        if (!at) continue;
+        of += 1; won += r.place === 'first' ? 1 : 0;
+        groups.set(at[0], [...(groups.get(at[0]) || []), [t, r, at[1]]]);
+      }
+      if (!of) return '';
+      const row = ([t, r, name]) => `<li><span data-no-i18n>${esc(name)}</span>: ${picked.has(t.id) && !t.done && r.place !== 'first' ? `${P[r.place] || 'Not raced'} → <b>Won</b>` : P[r.place] || 'Not raced'}${
+        t.time && r.timed ? `<br><label class="tr-time">Best time <input type="text" size="9" data-tr-time="${esc(t.id)}" value="${rtMs(times[t.id] ?? t.time)}"></label>${times[t.id] ? ` <span>Was ${rtMs(t.time)}.</span>` : ''}` : ''}</li>`;
+      const lists = [...groups].map(([g, rows]) => `${g ? `<b class="tr-sub">${esc(g)}</b>` : ''}<ul class="help vc-races">${rows.map(row).join('')}</ul>`).join('');
+      const on = sets.filter(t => picked.has(t.id) && !t.done), open = sets.filter(t => t.available && !t.done && !picked.has(t.id));
+      const btn = (act, ts, text) => `<button class="btn small" data-act="${act}" data-value="${ts.map(t => esc(t.id)).join(',')}">${text}</button>`;
+      const some = open.length > 1 ? `<span class="help">Or only some:</span> ${open.map(t => btn('tr-pick', [t], esc(TR_SETS[t.id]))).join(' ')}` : '';
+      const shared = sets.some(t => t.id === 'gellhornboone' && !t.done) ? `<span class="help">${id === 'boone' ? 'Gellhorn’s first four races are marked together with these two' : 'The first four are marked together with both Boone Speedway races'}: the save doesn’t show which win counter belongs to which race.</span>` : '';
+      return `<div class="field" id="track-${esc(id)}"><div class="name"><span data-no-i18n>${esc(title)}</span> ${riskTag('experimental')}
+        <span class="help">${nf.format(won)} of ${nf.format(of)} races won.</span>${sets.some(t => !t.available) ? '<span class="help">Some races here can’t be marked yet. Run them in the game first.</span>' : ''}${shared}
+        <div class="tr-groups">${lists}</div></div>
+        <div class="inputs">${on.length ? `<span class="note">Will be completed. Save edits to apply it.</span> ${btn('tr-undo', on, 'Undo')}` : ''}
+          ${open.length ? btn('tr-pick', open, on.length ? 'Mark the rest as won' : 'Mark all as won') + some : on.length ? '' : `<button class="btn small" disabled>${sets.every(t => t.done) ? 'Done' : 'Mark all as won'}</button>`}</div></div>`; }).join('');
+  }
+  // the medal a result earns by the guides' targets (a time at most, a score at least), and one that just earns a medal
+  const rtEarned = (x, v) => ['gold', 'silver', 'bronze'].find(m => x.score != null ? v >= x.targets[m] : v <= x.targets[m]) || null;
+  const rtFit = (x, m) => { const T = x.targets, r = Math.random();
+    if (x.score != null) return T[m] + 3 + Math.floor(r * T[m] * 0.05);
+    return T[m] - Math.max(20, Math.round(T[m] * (0.003 + r * 0.022))); };
+  function rtMedal(file, x, m) {
+    const p = {...(draftOf(file).completion.raceTrials?.trials?.[x.id] || {})}, k = x.score != null ? 'score' : 'time';
+    p.medal = m; if (p.medal === x.medal) delete p.medal;
+    // a result that doesn't earn the medal gets one that just does; the medal the game gave keeps its own result
+    if (x[k] != null) { if (m === x.medal) delete p[k]; else if (rtEarned(x, p[k] ?? x[k]) !== m) p[k] = rtFit(x, m); }
+    rtSet(file, x.id, p);
+  }
+  function rtSet(file, id, p) {
+    const d = draftOf(file).completion, all = {...(d.raceTrials?.trials || {})};
+    if (p && Object.keys(p).length) all[id] = p; else delete all[id];
+    if (Object.keys(all).length) d.raceTrials = {experimental: true, trials: all}; else delete d.raceTrials;
+    S.mainKey = ''; renderMain(); renderPending(); renderCounts();
+  }
+  function raceTrials(s) {
+    const C = S.comp[s.file].raceTrials, T = draftOf(s.file).completion.raceTrials?.trials || {};
+    if (!C?.trials?.length) return '';
+    const on = C.trials.filter(x => x.available), off = C.trials.filter(x => !x.available);
+    const row = x => { const p = T[x.id] || {}, medal = p.medal || x.medal, k = x.score != null ? 'score' : 'time', say = v => k === 'score' ? String(v) : rtMs(v), now = p[k] ?? x[k], fits = rtEarned(x, now);
+      return `<li><b data-no-i18n>${esc(x.label)}</b><br>
+        <label>Medal <select data-rt="${esc(x.id)}" data-rt-field="medal">${Object.entries(RT_MEDAL).map(([k, l]) => `<option value="${k}" ${k === medal ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+        ${x.time ? `<label>Best time <input type="text" size="9" data-rt="${esc(x.id)}" data-rt-field="time" value="${rtMs(p.time ?? x.time)}"></label>` : x.score ? `<label>Best score <input type="text" inputmode="numeric" size="6" data-rt="${esc(x.id)}" data-rt-field="score" value="${p.score ?? x.score}"></label>` : ''}
+        ${medal === 'gold' ? '' : `<button class="btn small" data-act="rt-gold" data-value="${esc(x.id)}">Set to gold</button>`}
+        <br><span>Gold ${k === 'score' ? 'from' : 'under'} <span data-no-i18n>${say(x.targets.gold)}</span>.${T[x.id] && now != null && fits !== medal ? ' <b>This result doesn’t match the medal.</b>' : ''}</span>
+        ${T[x.id] ? `<br><span>Was ${esc(RT_MEDAL[x.medal])}${x[k] ? `, ${say(x[k])}` : ''}.</span> <button class="btn small" data-act="rt-undo" data-value="${esc(x.id)}">Undo</button>` : ''}</li>`; };
+    return `<div class="field" id="race-trials"><div class="name">Trials one at a time ${riskTag('experimental')}<span class="help">Set the medal and best time of a race trial you’ve finished at least once. Picking a medal also fills in a time that just earns it, which you can change. The gold times come from players’ guides, not from the game. This has held on one Xbox save. Keep a spare save.</span>
+        ${on.some(x => (T[x.id]?.medal || x.medal) !== 'gold') ? '<button class="btn small" data-act="rt-gold" data-value="all">Set all to gold</button>' : ''}
+        ${on.length ? ['Gellhorn Raceway', 'Boone Speedway', 'Mud Club', 'Ambrosia Raceway', ''].map(g => { const q = on.filter(x => g ? x.label.startsWith(g) : !/^(Gellhorn Raceway|Boone Speedway|Mud Club|Ambrosia Raceway)/.test(x.label)); return q.length ? `<div>${g ? `<b class="tr-sub">${g}</b>` : '<b class="tr-sub">Cycling and stunts</b>'}<ul class="rt-list">${q.map(row).join('')}</ul></div>` : ''; }).join('') : '<span class="help">No trial has been finished in this save yet.</span>'}
+        ${off.length ? `<span class="help">Finish these once in the game first, with any medal: <span data-no-i18n>${off.map(x => esc(x.label)).join(', ')}</span>.</span>` : ''}</div></div>`;
+  }
+  function onRaceTrial(el) {
+    const file = S.slot, id = el.dataset.rt, C = S.comp[file].raceTrials, x = C.trials.find(t => t.id === id), k = el.dataset.rtField;
+    const p = {...(draftOf(file).completion.raceTrials?.trials?.[id] || {})};
+    if (k === 'medal') { rtMedal(file, x, el.value); $(`[data-rt="${CSS.escape(id)}"][data-rt-field="medal"]`)?.focus({preventScroll: true}); return; }
+    if (k === 'score') {
+      const n = /^\s*\d{1,5}\s*$/.test(el.value) ? Number(el.value) : 0;
+      if (n < 1 || n > C.scoreMax) { toast('Type the score as a whole number.', 'bad'); el.value = p.score ?? x.score; return; }
+      p.score = n;
+    } else {
+      const ms = rtRead(el.value);
+      if (ms === null || ms < C.min || ms > C.max) { toast('Type the time as minutes:seconds, like 3:14.500.', 'bad'); el.value = rtMs(p.time ?? x.time); return; }
+      p.time = ms;
+    }
+    if (p[k] === x[k]) delete p[k];
+    rtSet(file, id, p);
+    $(`[data-rt="${CSS.escape(id)}"][data-rt-field="${k}"]`)?.focus({preventScroll: true});
+  }
   function rangeCourses(s, l) {
     const t = srTargets(s.file), exp = compExpOn(s.file), n = Object.keys(t).length, total = l.items.length;
     const gold = l.items.filter(x => srNow(x) === 'gold').length, after = l.items.filter(x => (t[x.id] || srNow(x)) === 'gold').length;
@@ -30441,7 +30576,7 @@
   const BAD_PART = {garage: 'Garage', guns: 'Weapons', items: 'Wardrobe and gear', removeItems: 'Wardrobe and gear', removeClothing: 'Wardrobe and gear', gunGear: 'Weapon parts',
     fixInventory: 'Wardrobe and gear', storyHair: 'Wardrobe and gear', tattoos: 'Wardrobe and gear', barber: 'Barber', charLooks: 'Character looks', lookPiercings: 'Character looks', npcDress: 'Outfit editor', npcWear: 'Wardrobe and gear', mmChar: 'Wardrobe and gear', fixVariants: 'Weapon variants', giveTools: 'Give tools early', consumables: 'Consumables',
     missingAmmo: 'Ammo', ammo: 'Ammo', money: 'Money', stats: 'Stats', raw: 'Save data', outfits: 'Saved outfits',
-    outfitEditor: 'Outfit editor', equip: 'Equip item by hash', 'completion.missedEvents': 'Missed events',
+    outfitEditor: 'Outfit editor', equip: 'Equip item by hash', 'completion.missedEvents': 'Missed events', 'completion.styleScans': 'Magazine and poster scans', 'completion.raceTrials': 'Race trials', 'completion.trackRaces': 'Races won at a track',
     'completion.storyFixes': 'Story fixes', 'completion.hideoutWatches': 'Hideout watch repair', 'completion.heistPrep': 'Heist prep', 'completion.shopIntros': 'Mod shop intros', 'completion.rangeRewards': 'Shooting range rewards', 'completion.storyBlock': 'Stuck story missions', 'completion.encounters': 'Street encounters', 'world.radio': 'Radio tracks', 'world.contacts': 'Phone contacts', 'world.news': 'News articles', 'completion.cheats': 'Cheats', 'completion.sidemissions': 'Record optional tasks', 'world.teleport': 'Teleport', 'world.fog': 'Map',
     'world.levels': 'Strength, cardio and focus', 'world.growth': 'Health, stamina, melee and focus bars'};
   function badRequestMessage(part, field) {
@@ -32376,6 +32511,11 @@
       cp.robberies && {label: 'Robberies: ' + cp.robberies.lines.join(', '), value: '', newValue: 'fully hit'},
       cp.fencing && {label: 'Fencing: ' + cp.fencing.lines.join(', '), value: '', newValue: 'completed'},
       cp.activities2 && {label: 'Activities: ' + cp.activities2.lines.map(k => k === 'vc' ? "Hit 'n' Run VC" : k).join(', ') + (cp.activities2.courses ? ` (${cp.activities2.courses.length} shooting-range courses)` : cp.activities2.medals ? ` (${Object.keys(cp.activities2.medals).length} shooting-range courses)` : ''), value: '', newValue: 'completed'},
+      ...(cp.trackRaces?.tracks || []).map(i => ({label: `Races: ${S.comp[s.file]?.trackRaces?.tracks?.find(q => q.id === i)?.label || i} (experimental)`, value: '', newValue: 'won'})),
+      ...Object.entries(cp.trackRaces?.times || {}).map(([i, v]) => { const x = S.comp[s.file]?.trackRaces?.tracks?.find(q => q.id === i); return {label: `${x?.label || i}: best time (experimental)`, value: x?.time ? rtMs(x.time) : '', newValue: rtMs(v)}; }),
+      ...Object.entries(cp.raceTrials?.trials || {}).map(([id, p]) => { const x = S.comp[s.file]?.raceTrials?.trials?.find(q => q.id === id) || {}, say = q => [q.medal && RT_MEDAL[q.medal], q.time && rtMs(q.time), q.score && nf.format(q.score)].filter(Boolean).join(', ');
+        return {label: `${x.label || id} (experimental)`, value: say({medal: p.medal && x.medal, time: p.time && x.time, score: p.score && x.score}), newValue: say(p)}; }),
+      ...(cp.styleScans?.sets || []).map(i => { const x = S.comp[s.file]?.styleScans?.sets?.find(q => q.id === i) || {}; return {label: `Scans: ${x.label || i} (experimental)`, value: `${x.scanned ?? 0} of ${x.of ?? '?'}`, newValue: `${x.of ?? '?'} of ${x.of ?? '?'}`}; }),
       cp.hoops && {label: 'Basketball hoops: all', value: '', newValue: 'scored'},
       cp.vehicles && {label: cp.vehicles.count === 'all' ? 'Vehicle compendium: every vehicle' : 'Vehicle compendium: up to 200 base models', value: '', newValue: 'discovered'},
       ...collReview(cp.collectibles),
@@ -33188,6 +33328,13 @@
       S.mainKey = ''; renderMain(); renderPending(); renderCounts();
       return;
     }
+    if (a === 'tr-pick' || a === 'tr-undo') {
+      const set = new Set(draftOf(S.slot).completion.trackRaces?.tracks || []);
+      for (const v of b.dataset.value.split(',')) if (a === 'tr-pick') set.add(v); else set.delete(v);
+      trSet(S.slot, [...set], draftOf(S.slot).completion.trackRaces?.times); return;
+    }
+    if (a === 'rt-gold') { for (const x of S.comp[S.slot].raceTrials.trials) if (x.available && (b.dataset.value === 'all' || b.dataset.value === x.id)) rtMedal(S.slot, x, 'gold'); return; }
+    if (a === 'rt-undo') { rtSet(S.slot, b.dataset.value, null); return; }
     if (a === 'act-line' || a === 'act-line-undo') {
       const s = slotOf(S.slot), d = draftOf(s.file).completion, C = S.comp[s.file];
       const lines = C.activities2.lines, v = b.dataset.value;
@@ -33223,6 +33370,11 @@
       if (cur.size) d[feat] = feat === 'robberies' ? {lines: [...cur], vaults: 'large'} : {lines: [...cur], character: 'lucia'}; else delete d[feat];
       S.mainKey = ''; renderMain(); renderPending(); renderCounts();
       return;
+    }
+    if (a === 'ss-pick' || a === 'ss-undo') {
+      const set = new Set(draftOf(S.slot).completion.styleScans?.sets || []);
+      for (const v of b.dataset.value.split(',')) if (a === 'ss-pick') set.add(v); else set.delete(v);
+      ssSet(S.slot, [...set]); return;
     }
     if (a === 'comp-add' || a === 'comp-undo') {
       const s = slotOf(S.slot), d = draftOf(s.file).completion, C = S.comp[s.file];
@@ -34411,6 +34563,8 @@
     if (el.dataset.w3e !== undefined) { w3eChange(el); return; }        // the 3D editor's outfit, sort and filters
     if (el.id === 'ga-standout-garage') { S.ga.standoutGarage = el.value; S.ga.standoutSpot = ''; gaRender(); return; }
     if (el.id === 'ga-standout-spot') { S.ga.standoutSpot = el.value; return; }
+    if (el.dataset.rt) { onRaceTrial(el); return; }
+    if (el.dataset.trTime) { onTrackTime(el); return; }
     if (el.dataset.worldProfile !== undefined) { onProfilePick(el); return; }   // World: the criminal profile pick
     if (el.dataset.worldProfileLevel !== undefined) { onProfileLevel(el); return; }   // World: the breaking-point level pick
     if (el.dataset.tpLevel !== undefined) {         // Teleport: street level, lowest level or upper floor, for the marker as it is and the next one
